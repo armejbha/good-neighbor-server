@@ -29,8 +29,38 @@ async function run() {
   try {
  
     await client.connect();
-     const VolunteersCollection=client.db("Volunteers_Data").collection("Volunteers_post");
+     const VolunteersCollection=client.db("Volunteers_Data").collection("Volunteers_Post");
 
+    //  get all volunteers need data 
+    app.get('/volunteers',async(req,res)=>{
+        try {
+            const email=req.query.email;
+        const query={};
+        if(email){
+          query.organizerEmail=email;
+        }
+        const result=await VolunteersCollection
+        .find(query)
+        .sort({ deadline: 1 })
+        .toArray();
+        res.status(200).send(result)
+        } catch (error) {
+            console.error('Error fetching posts:', error);
+            res.status(500).send({ message: 'Server Error' });  
+        }
+    })
+    // post volunteer data to database 
+    app.post('/volunteers',async(req,res)=>{
+        try {
+            const volunteer=req.body;
+            console.log(volunteer)
+            const result=await VolunteersCollection.insertOne(volunteer)
+            res.status(200).send(result)
+        } catch (error) {
+            console.error('Error posting data to database:', error);
+            res.status(500).send({ message: 'Server Error' });  
+        }
+    })
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
