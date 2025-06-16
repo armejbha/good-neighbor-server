@@ -1,5 +1,6 @@
 const express=require('express');
 const cors=require('cors');
+const { ObjectId } = require('mongodb');
 require('dotenv').config();
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
@@ -30,11 +31,12 @@ async function run() {
  
     await client.connect();
      const VolunteersCollection=client.db("Volunteers_Data").collection("Volunteers_Post");
+     const VolunteerRequestsCollection=client.db("Volunteers_Data").collection("Volunteers_request");
 
     //  get all volunteers need data 
     app.get('/volunteers',async(req,res)=>{
         try {
-            const email=req.query.email;
+        const email=req.query.email;
         const query={};
         if(email){
           query.organizerEmail=email;
@@ -49,6 +51,51 @@ async function run() {
             res.status(500).send({ message: 'Server Error' });  
         }
     })
+    // get single data 
+    
+
+    app.get('/volunteersDetails/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        console.log(id);
+        // Validate ObjectId
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).send({ message: 'Invalid ID format' });
+        }
+    
+        const query = { _id: new ObjectId(id) };
+        const volunteer = await VolunteersCollection.findOne(query);
+    
+        if (!volunteer) {
+          return res.status(404).send({ message: 'Volunteer post not found' });
+        }
+    
+        res.status(200).send(volunteer);
+      } catch (error) {
+        console.error('Error fetching volunteer post by ID:', error);
+        res.status(500).send({ message: 'Server Error' });
+      }
+    });
+    // updated volunteer count
+    app.patch('/volunteers/:id/decrement', async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    const result = await VolunteersCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $inc: { volunteersNeeded: -1 } }
+    );
+
+    if (result.modifiedCount > 0) {
+      res.status(200).send({ message: 'Volunteer count decremented' });
+    } else {
+      res.status(404).send({ message: 'Post not found or already full' });
+    }
+  } catch (error) {
+    console.error('Error decrementing count:', error);
+    res.status(500).send({ message: 'Server Error' });
+  }
+});
     // post volunteer data to database 
     app.post('/volunteers',async(req,res)=>{
         try {
@@ -61,6 +108,20 @@ async function run() {
             res.status(500).send({ message: 'Server Error' });  
         }
     })
+    // volunteer requested
+
+    app.post('/volunteerRequests', async (req, res) => {
+  try {
+    const request = req.body;
+
+    const result = await VolunteerRequestsCollection.insertOne(request);
+
+    res.status(201).send(result);
+  } catch (error) {
+    console.error('Error creating volunteer request:', error);
+    res.status(500).send({ message: 'Server Error' });
+  }
+});
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
