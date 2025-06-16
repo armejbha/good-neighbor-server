@@ -3,6 +3,9 @@ const cors=require('cors');
 const { ObjectId } = require('mongodb');
 require('dotenv').config();
 const { MongoClient, ServerApiVersion } = require('mongodb');
+const admin = require("firebase-admin");
+const jwt=require('jsonwebtoken');
+const serviceAccount = require("./firebase-admin-secret.json");
 
 const port=process.env.PORT || 3000;
 const app=express();
@@ -12,6 +15,29 @@ const app=express();
 app.use(cors());
 app.use(express.json())
 
+
+
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+
+const verifiedToken=async(req,res,next)=>{
+    const authHeader=req.headers.authorization;
+    if(!authHeader || !authHeader.startsWith('Bearer ')){
+      return res.status(401).send({message:'unauthorize access'});
+    }
+    const token=authHeader.split(' ')[1];
+    try {
+      const decoded=await admin.auth().verifyIdToken(token);
+      req.decoded=decoded
+      next()
+    } catch (error) {
+        return res.status(403).send({message:'forbidden access'})
+    }
+
+  }
 
 
 
@@ -30,30 +56,46 @@ async function run() {
   try {
  
     await client.connect();
+
      const VolunteersCollection=client.db("Volunteers_Data").collection("Volunteers_Post");
      const VolunteerRequestsCollection=client.db("Volunteers_Data").collection("Volunteers_request");
 
-    //  get all volunteers need data 
-    app.get('/volunteers',async(req,res)=>{
-        try {
-        const email=req.query.email;
-        const query={};
-        if(email){
-          query.organizerEmail=email;
-        }
-        const result=await VolunteersCollection
-        .find(query)
-        .sort({ deadline: 1 })
-        .toArray();
-        res.status(200).send(result)
-        } catch (error) {
-            console.error('Error fetching posts:', error);
-            res.status(500).send({ message: 'Server Error' });  
-        }
-    })
+    //  get all volunteers need data  public
+  app.get('/volunteers', async (req, res) => {
+  try {
+    const { search } = req.query;
+    const query = {};
+    if (search) {
+      query.postTitle = { $regex: search, $options: "i" };
+    }
+    const result = await VolunteersCollection.find(query).sort({ deadline: 1 }).toArray();
+    res.status(200).send(result);
+  } catch (error) {
+    res.status(500).send({ message: 'Server Error' });
+  }
+});
+
+// Protected: user-specific posts, requires token
+app.get('/volunteers/user', verifiedToken, async (req, res) => {
+  try {
+    const { email} = req.query;
+    console.log(email)
+    if (req.decoded.email !== email) {
+      return res.status(403).send({ message: 'Forbidden access' });
+    }
+
+    const query = { organizerEmail: email };
+
+    const result = await VolunteersCollection.find(query).sort({ deadline: 1 }).toArray();
+    res.status(200).send(result);
+  } catch (error) {
+    res.status(500).send({ message: 'Server Error' });
+  }
+});
+
     // get single data 
     
-    app.get('/volunteersDetails/:id', async (req, res) => {
+    app.get('/volunteersDetails/:id',verifiedToken, async (req, res) => {
       try {
         const id = req.params.id;
         console.log(id);
