@@ -95,6 +95,17 @@ async function run() {
     res.status(500).send({ message: 'Server Error' });
   }
 });
+    // update single data 
+    app.put("/volunteers/:id", async (req, res) => {
+  const id = req.params.id;
+  const updateData = req.body;
+  const result = await VolunteersCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: updateData }
+  );
+  res.send(result);
+});
+
     // post volunteer data to database 
     app.post('/volunteers',async(req,res)=>{
         try {
@@ -107,6 +118,15 @@ async function run() {
             res.status(500).send({ message: 'Server Error' });  
         }
     })
+    // delete volunteer data to database 
+    app.delete("/volunteers/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await VolunteersCollection.deleteOne({
+        _id: new ObjectId(id),
+      });
+
+      res.send(result);
+    });
     // volunteer requested
 
     app.post('/volunteerRequests', async (req, res) => {
@@ -140,7 +160,7 @@ async function run() {
         }
     })
     // delete volunteer requested data from database 
-    app.delete("/volunteers/:id", async (req, res) => {
+    app.delete("/volunteersRequests/:id", async (req, res) => {
       const id = req.params.id;
       const result = await VolunteerRequestsCollection.deleteOne({
         _id: new ObjectId(id),
