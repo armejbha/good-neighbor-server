@@ -122,6 +122,32 @@ async function run() {
   }
 });
 
+    // get volunteer requested post 
+    app.get('/volunteerRequests',async(req,res)=>{
+        try {
+        const email=req.query.email;
+        const query={};
+        if(email){
+          query.volunteerEmail=email;
+        }
+        const result=await VolunteerRequestsCollection
+        .find(query)
+        .toArray();
+        res.status(200).send(result)
+        } catch (error) {
+            console.error('Error fetching posts:', error);
+            res.status(500).send({ message: 'Server Error' });  
+        }
+    })
+    // delete volunteer requested data from database 
+    app.delete("/volunteers/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await VolunteerRequestsCollection.deleteOne({
+        _id: new ObjectId(id),
+      });
+
+      res.send(result);
+    });
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
