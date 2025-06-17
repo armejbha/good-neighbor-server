@@ -5,7 +5,8 @@ require('dotenv').config();
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const admin = require("firebase-admin");
 const jwt=require('jsonwebtoken');
-const serviceAccount = require("./firebase-admin-secret.json");
+const decoded=Buffer.from(process.env.FB_SERVICE_KEY,'base64').toString('utf8')
+const serviceAccount = JSON.parse(decoded);
 
 const port=process.env.PORT || 3000;
 const app=express();
@@ -55,7 +56,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
  
-    await client.connect();
+    // await client.connect();
 
      const VolunteersCollection=client.db("Volunteers_Data").collection("Volunteers_Post");
      const VolunteerRequestsCollection=client.db("Volunteers_Data").collection("Volunteers_request");
@@ -225,8 +226,8 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
       res.send(result);
     });
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    // await client.db("admin").command({ ping: 1 });
+    // console.log("Pinged your deployment. You successfully connected to MongoDB!");
 
   } catch(error) {
     // Ensures that the client will close when you finish/error
