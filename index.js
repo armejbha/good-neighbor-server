@@ -118,7 +118,7 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
       }
     });
     // updated volunteer count
-    app.patch('/volunteers/:id/decrement', async (req, res) => {
+    app.patch('/volunteers/:id/decrement',verifiedToken, async (req, res) => {
   try {
     const id = req.params.id;
 
@@ -138,9 +138,20 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
   }
 });
     // update single data 
-    app.put("/volunteers/:id", async (req, res) => {
+    app.put("/volunteers/:id",verifiedToken, async (req, res) => {
   const id = req.params.id;
   const updateData = req.body;
+  const requesterEmail = req.decoded.email;
+  console.log(updateData.organizerEmail);
+//   Ensure organizerEmail exists in the updateData
+  if (!updateData.organizerEmail) {
+    return res.status(400).send({ message: "Organizer email is required." });
+  }
+
+  // Compare organizerEmail from request body with email from token
+  if (updateData.organizerEmail !== requesterEmail) {
+    return res.status(403).send({ message: "Forbidden: Email mismatch." });
+  }
   const result = await VolunteersCollection.updateOne(
     { _id: new ObjectId(id) },
     { $set: updateData }
@@ -148,8 +159,8 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
   res.send(result);
 });
 
-    // post volunteer data to database 
-    app.post('/volunteers',async(req,res)=>{
+    // post volunteer  data to database 
+    app.post('/volunteers',verifiedToken,async(req,res)=>{
         try {
             const volunteer=req.body;
             console.log(volunteer)
@@ -161,7 +172,7 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
         }
     })
     // delete volunteer data to database 
-    app.delete("/volunteers/:id", async (req, res) => {
+    app.delete("/volunteers/:id",verifiedToken, async (req, res) => {
       const id = req.params.id;
       const result = await VolunteersCollection.deleteOne({
         _id: new ObjectId(id),
@@ -171,7 +182,7 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
     });
     // volunteer requested
 
-    app.post('/volunteerRequests', async (req, res) => {
+    app.post('/volunteerRequests',verifiedToken, async (req, res) => {
   try {
     const request = req.body;
 
@@ -185,9 +196,12 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
 });
 
     // get volunteer requested post 
-    app.get('/volunteerRequests',async(req,res)=>{
+    app.get('/volunteerRequests',verifiedToken,async(req,res)=>{
         try {
         const email=req.query.email;
+        if (req.decoded.email !== email) {
+      return res.status(403).send({ message: 'Forbidden access' });
+    }
         const query={};
         if(email){
           query.volunteerEmail=email;
@@ -202,7 +216,7 @@ app.get('/volunteers/user', verifiedToken, async (req, res) => {
         }
     })
     // delete volunteer requested data from database 
-    app.delete("/volunteersRequests/:id", async (req, res) => {
+    app.delete("/volunteersRequests/:id",verifiedToken, async (req, res) => {
       const id = req.params.id;
       const result = await VolunteerRequestsCollection.deleteOne({
         _id: new ObjectId(id),
