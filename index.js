@@ -62,19 +62,31 @@ async function run() {
      const VolunteerRequestsCollection=client.db("Volunteers_Data").collection("Volunteers_request");
 
     //  get all volunteers need data  public
-  app.get('/volunteers', async (req, res) => {
+ app.get('/volunteers', async (req, res) => {
   try {
-    const { search } = req.query;
+    const { search, deadline, title } = req.query;
+
     const query = {};
     if (search) {
       query.postTitle = { $regex: search, $options: "i" };
     }
-    const result = await VolunteersCollection.find(query).sort({ deadline: 1 }).toArray();
+
+    // Support multi-sort
+    const sortOption = {};
+    if (deadline === "latest") sortOption.deadline = -1;
+    else if (deadline === "oldest") sortOption.deadline = 1;
+
+    if (title === "az") sortOption.postTitle = 1;
+    else if (title === "za") sortOption.postTitle = -1;
+
+    const result = await VolunteersCollection.find(query).sort(sortOption).toArray();
     res.status(200).send(result);
   } catch (error) {
-    res.status(500).send({ message: 'Server Error' });
+    console.error("Error fetching volunteers:", error);
+    res.status(500).send({ message: "Server Error" });
   }
 });
+
 
 // Protected: user-specific posts, requires token
 app.get('/volunteers/user', verifiedToken, async (req, res) => {
