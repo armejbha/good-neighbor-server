@@ -88,7 +88,7 @@ async function run() {
 });
 
 
-// Protected: user-specific posts, requires token
+// Protected: user-specific posts, requires toke
 app.get('/volunteers/user', verifiedToken, async (req, res) => {
   try {
     const { email} = req.query;
